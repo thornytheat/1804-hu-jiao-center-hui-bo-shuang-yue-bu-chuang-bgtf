@@ -12,6 +12,7 @@ docker compose exec -T app pytest -q
 ```sh
 docker compose exec -T app python -m callbackbench.cli evidence
 docker compose exec -T app python -m callbackbench.cli compare --capacity 0
+docker compose exec -T app python -m callbackbench.cli trial
 docker compose down
 ```
 

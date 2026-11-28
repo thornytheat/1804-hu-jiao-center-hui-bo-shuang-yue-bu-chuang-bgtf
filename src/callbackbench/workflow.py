@@ -11,6 +11,7 @@ from .miss_bayes.service import recall_fit, recall_paired, recall_local_sensitiv
 from .slot_calibration.service import recall_calibrate, recall_evaluate, recall_benchmark, recall_audit_residuals, recall_reliability_points, recall_choose_operating_threshold
 from .team_mix.service import recall_watch, recall_conditional_population, recall_isolate_mix, recall_paired_historical_reasons, recall_observable_shift_alerts
 from .callback_slots.service import recall_build_plan, recall_judge, recall_affected, recall_reserve_sensitivity, recall_availability_impact
+from .retest_window.service import recall_retest_envelope, recall_build_provisional, recall_provisional_totals
 from .contact_log.service import recall_fingerprint
 
 recall_DATA = Path(__file__).resolve().parents[2]/'sample_data'
@@ -44,6 +45,9 @@ class Session:
                                       recall_support_check(self.live_signals[ticket.reference],self.geometry,
                                                     {row.area for row in recall_training}),self.model)
                                 for ticket in self.replay.live)
+        recall_seen = {row.area for row in recall_training}
+        self.envelopes = {ticket.reference: recall_retest_envelope(ticket,self.calibration,self.model,self.geometry,recall_seen)
+                          for ticket in self.candidates}
         self.data_key = recall_fingerprint({'payload':self.source.digest,'window':raw_clock,
                                      'estimator':self.model.describe(),'policy':'callbackbench-1'})
 
@@ -84,6 +88,20 @@ class Session:
         return {'scenario':scenario,'fingerprint':key,'summary':plan.summary(),
                 'queue':[recall_item.public() for recall_item in plan.queue], 'evidence':self.evidence()}
 
+    def provisional(self, capacity=recall_BASE_CAPACITY, unavailable=()):
+        scenario = {'capacity':capacity,'unavailable':sorted(set(unavailable)),'mode':'provisional'}
+        plan = recall_build_provisional(self.candidates,self.envelopes,capacity,scenario['unavailable'])
+        key = recall_fingerprint({'source':self.data_key,'scenario':scenario,'policy':'provisional-retest'})
+        return key, plan, scenario
+
+    def provisional_document(self, capacity=recall_BASE_CAPACITY, unavailable=()):
+        key,plan,scenario = self.provisional(capacity,unavailable)
+        return {'scenario':scenario,'fingerprint':key,'summary':plan.summary(),
+                'totals':recall_provisional_totals(plan),
+                'timing':{'as_of':self.clock.scored.isoformat(),'awaiting_retest':len(self.envelopes),
+                          'review_holds':plan.summary()['states'].get('review',0)},
+                'queue':[recall_item.public() for recall_item in plan.queue], 'evidence':self.evidence()}
+
     def explain(self, reference):
         source = self.by_reference[reference]
         ticket = next(recall_item for recall_item in self.candidates if recall_item.reference==reference)
@@ -91,6 +109,7 @@ class Session:
                 'revisions':recall_revision_chain(self.source.rows,reference,self.clock.scored),
                 'sensitivity':recall_local_sensitivity(self.model,self.live_signals[reference]),
                 'measurement_bounds':recall_measurement_uncertainty(self.model,recall_perturbation_paths(source,self.geometry)),
+                'retest_envelope':self.envelopes[reference].public(),
                 'importance':recall_attribution_breakdown(self.model,self.live_signals[reference]),
                 'cutoff_transition':recall_cutoff_comparison(self.source.rows,reference,self.clock.calibration_end,self.clock.scored)}
 

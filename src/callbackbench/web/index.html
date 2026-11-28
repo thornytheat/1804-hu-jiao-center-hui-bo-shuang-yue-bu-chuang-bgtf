@@ -14,6 +14,9 @@
     <nav aria-label="工作台导航"><a class="anchor" href="#queue">预约回拨单 <span aria-hidden="true">↘</span></a></nav>
   </header>
   <form id="controls" class="tools">
+    <label for="mode">方案模式<select id="mode">
+      <option value="provisional">先拨复测未齐</option>
+      <option value="final">复测齐后终算</option></select></label>
     <label for="capacity">回拨坐席分钟<input id="capacity" type="number" min="0" max="5000" required></label>
     <label for="unavailable">停用分区<select id="unavailable"><option value="">无</option></select></label>
     <button type="submit" id="preview">重算方案</button>
@@ -32,7 +35,7 @@
       <div class="queue-tools"><label for="area">分区<select id="area"><option value="">全部</option></select></label>
       <label for="state">处置状态<select id="state"><option value="">全部</option><option value="manual">人工复核</option>
       <option value="scheduled">已排入</option><option value="waiting">等待容量</option><option value="monitor">持续观测</option>
-      <option value="held">分区暂停</option></select></label></div>
+      <option value="review">待复测复核</option><option value="held">分区暂停</option></select></label></div>
       <div class="list-head"><span>单据</span><span>爽约概率</span><span>预留</span><span>进度</span></div>
       <div id="rows" class="rows" aria-label="可选业务单据"></div>
     </section>

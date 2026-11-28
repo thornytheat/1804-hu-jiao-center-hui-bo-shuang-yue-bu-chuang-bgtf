@@ -12,6 +12,7 @@
 | M6 | team_mix · 按历史分桶和工位构成报告分布变化 | 预约回拨单 | `src/callbackbench/team_mix/service.py` | `tests/test_team_mix.py` |
 | M7 | callback_slots · 按多条状态约束和可用容量形成处置单 | 预约回拨单 | `src/callbackbench/callback_slots/service.py` | `tests/test_callback_slots.py` |
 | M8 | contact_log · 原子签发、并发拦截和 CSV 守恒导出 | 预约回拨单 | `src/callbackbench/contact_log/service.py` | `tests/test_contact_log.py` |
+| M9 | retest_window · 复测未齐先拨的试算队列、稳定排入判定与迟到复测作废 | 预约回拨单 | `src/callbackbench/retest_window/service.py` | `tests/test_retest_window.py` |
 
 ## 陷阱登记
 
@@ -27,9 +28,14 @@
 | TRAP-44 | 分布外警戒转人工 | 显式边界验证与可定位回执 | `src/callbackbench/reach_signals/service.py` | `tests/test_reach_signals.py::test_ood_can_veto_a_high_point_forecast` |
 | TRAP-53 | 逐笔与批量推断一致 | 显式边界验证与可定位回执 | `src/callbackbench/miss_bayes/service.py` | `tests/test_miss_bayes.py::test_batch_and_singleton_agree` |
 | TRAP-54 | 上游变化更新预览指纹 | 显式边界验证与可定位回执 | `src/callbackbench/contact_log/service.py` | `tests/test_contact_log.py::test_changed_input_rejects_old_preview` |
+| TRAP-55 | 复测可能跌破行动线先转复核 | 稳定名单与最坏预留 | `src/callbackbench/retest_window/service.py` | `tests/test_retest_window.py::test_review_flags_only_straddling_tickets` |
+| TRAP-56 | 分批时的名单确定性 | 前缀最坏预留上界 | `src/callbackbench/retest_window/service.py` | `tests/test_retest_window.py::test_certain_holds_even_when_every_reading_moves` |
+| TRAP-57 | 迟到复测作废旧试算 | 试算签名可核验 | `src/callbackbench/retest_window/service.py` | `tests/test_retest_window.py::test_late_retest_changes_roster_voids_old_trial` |
 
 ## 对账与不变量规则
 
 - 回拨坐席分钟 = 已预留量 + 剩余量。
+- 试算预留 = 各排入单最坏分钟之和；最坏分钟由复测误差范围内的请求量上限给出。
 - 预览绑定输入数据、建模结果和容量参数。签发凭当前版本比较并返回可回放快照。
+- 先拨试算另绑 `trial` 签名（名单与占用分钟）；迟到复测改变任一者即作废旧试算。
 - 原始交付数量等于接收笔数和隔离笔数之和。

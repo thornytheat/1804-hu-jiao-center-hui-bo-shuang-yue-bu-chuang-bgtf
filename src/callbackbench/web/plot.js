@@ -1,6 +1,6 @@
-const categories=['scheduled','manual','waiting','monitor','held'];
-const states=['已排入','人工复核','容量不足','持续观测','分区暂停'];
-const colors=['#2b9480','#d47a56','#e5b352','#8a9ab6','#8d77b5'];
+const categories=['scheduled','manual','review','waiting','monitor','held'];
+const states=['已排入','人工复核','待复测复核','容量不足','持续观测','分区暂停'];
+const colors=['#2b9480','#d47a56','#b8558a','#e5b352','#8a9ab6','#8d77b5'];
 
 function context(canvas){
   const ratio=window.devicePixelRatio||1;
@@ -121,7 +121,7 @@ function tracks(g,rows,areas){
   });
 }
 function heat(g,rows,areas){
-  const {w,h,label,rect,border,theme}=g;const x0=74;const sw=(w-x0-7)/5;const sh=(h-37)/3;
+  const {w,h,label,rect,border,theme}=g;const x0=74;const sw=(w-x0-7)/categories.length;const sh=(h-37)/3;
   states.forEach((name,i)=>label(name,x0+sw*i+3,12));
   areas.forEach((area,i)=>{
     const y=31+i*sh;label(area,3,y+sh*.5);

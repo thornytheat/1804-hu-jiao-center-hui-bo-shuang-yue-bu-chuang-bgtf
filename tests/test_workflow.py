@@ -45,3 +45,40 @@ def test_diagnostics_and_records_cite_same_training_window(monkeypatch,tmp_path)
     assert len(recall_horizon['area_impact'])==3
     assert recall_horizon['capacity_sensitivity'][0]['capacity']==0
     assert recall_horizon['timeline']['queued']==recall_horizon['outlier_reasons']['items']
+
+
+def test_api_provisional_trial_is_signed_and_receipt_stays(monkeypatch,tmp_path):
+    monkeypatch.setenv('DECISION_LOG',str(tmp_path/'decisions.db'))
+    recall_client=TestClient(app)
+    recall_plan=recall_client.get('/api/plan?mode=provisional').json()
+    assert recall_plan['mode']=='provisional'
+    report=recall_plan['report']
+    assert report['summary']['mode']=='provisional'
+    assert report['totals']['reserved']==report['summary']['used']
+    assert report['summary']['certain']
+    # default plan stays the point-mode document
+    assert recall_client.get('/api/plan').json()['mode']=='final'
+    preview=recall_client.post('/api/preview',json={'capacity':150,'mode':'provisional'}).json()['report']
+    assert preview['trial']==report['trial']
+    recall_stale=recall_client.post('/api/issue',json={'capacity':150,'mode':'provisional',
+        'fingerprint':preview['fingerprint'],'operator':'验收复核员','key':'trial-stale','expected_revision':0,'trial':'0'*64})
+    assert recall_stale.status_code==409
+    recall_issue=recall_client.post('/api/issue',json={'capacity':150,'mode':'provisional',
+        'fingerprint':preview['fingerprint'],'operator':'验收复核员','key':'trial-stale','expected_revision':0,'trial':preview['trial']})
+    assert recall_issue.status_code==201
+    recall_kept=recall_client.get('/api/issued/1').json()
+    assert recall_kept['report']['summary']['mode']=='provisional'
+    assert recall_kept['report']['trial']==preview['trial']
+
+
+def test_api_provisional_record_exposes_retest_envelope(monkeypatch,tmp_path):
+    monkeypatch.setenv('DECISION_LOG',str(tmp_path/'decisions.db'))
+    recall_client=TestClient(app)
+    reference=recall_client.get('/api/plan?mode=provisional').json()['report']['queue'][0]['reference']
+    detail=recall_client.get('/api/records/'+reference).json()
+    envelope=detail['retest_envelope']
+    assert envelope['reserve']>=envelope['floor']>=1
+    assert envelope['prediction_range'][0]<=detail['prediction']<=envelope['prediction_range'][1]
+    recall_csv=recall_client.get('/api/export?mode=provisional&capacity=150')
+    header=recall_csv.content.decode('utf-8-sig').splitlines()[0].split(',')
+    assert 'reserve' in header and 'review_required' in header
